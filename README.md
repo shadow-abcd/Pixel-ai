@@ -1,1 +1,103 @@
-# Pixel-ai
+# Pixel_ai
+
+**One 100% free creative website and workspace for words, images, voice, conversations, projects and the little things between.**
+
+Pixel_ai is a single Next.js App Router website and full-stack application backed by PostgreSQL and Drizzle ORM. Every tool, project folder, private asset library, chat history and data export is completely free for every user—with zero paid tiers, subscriptions or paywalls.
+
+## AI tools and current availability
+
+| Tool | Implementation | Notes |
+|---|---|---|
+| Humanizer Studio | Dedicated text humanizer, Humanizer Chat Q&A, and Prompt Humanizer with anti-AI cliché filters | 100% free and runs locally in your browser. Everything in this studio is tailored for text and prompt humanization, voice coaching, and authentic human cadence. |
+| Pixel_ai Chat / Thinking | Pixel_ai conversational assistant (Local Qwen or connected providers: OpenAI, DeepSeek, Gemini) | The assistant always identifies strictly as **Pixel_ai** (never third-party model names like DeepSeek, Gemini, or ChatGPT). Supports general creative ideation, structured Thinking mode, and citation-backed Research mode. |
+| Image Studio | Google Gemini image generation (default `gemini-nano-banana-2.1`) | Uses `GEMINI_API_KEY` on the server. Supports Gemini image model selection, aspect ratio, image size and 1–4 variations. Google applies its own safety rules and API quotas. |
+| Voiceover | Kokoro-82M ONNX via `kokoro-js`, generated locally in the browser | No Google TTS and no artificial app-side script-length limit. Long scripts are split at sentence boundaries, rendered and combined into WAV. |
+| Research | Wikipedia public search API | Results link to returned articles. This is not comprehensive web search; unavailable sources are disclosed and citations are never fabricated. |
+| Video | No video provider configured | Video Studio lets you write and save creative video briefs to your library while clearly reporting that video generation is unavailable rather than fabricating a clip. |
+
+### Google Imagen API note
+
+Google's current Gemini API documentation states that Imagen has been retired in favour of Gemini's native image models ("Nano Banana"). Pixel_ai calls Google's current Gemini image API with `GEMINI_API_KEY` rather than a retired Imagen endpoint.
+
+## Website structure
+
+Pixel_ai combines a prerendered public marketing website and an authenticated creative workspace in one repository:
+
+| Route | Access | Purpose |
+|---|---|---|
+| `/` | Public | Home page with hero, workspace preview, studio highlights and free-forever overview |
+| `/features` | Public | Complete breakdown of all tools and capabilities included free for everyone |
+| `/tools` | Public | Directory of all creative studios |
+| `/tools/[slug]` | Public (SSG) | Dedicated pages for `humanizer`, `image-studio`, `voiceover`, `chat`, `projects` and `video-studio` |
+| `/about`, `/contact` | Public | Product philosophy and operator contact channels |
+| `/privacy`, `/terms` | Public | Privacy and terms pages ready for operator customisation |
+| `/login`, `/signup`, `/forgot-password`, `/reset-password` | Public | Account access and recovery |
+| `/dashboard`, `/humanizer`, `/image-studio`, `/video-studio`, `/voiceover`, `/chat`, `/thinking`, `/research`, `/projects`, `/assets`, `/storage`, `/settings` | Authenticated | Private creative workspace; unauthenticated visits redirect to `/login` |
+| `/api/*` | Authenticated | Owner-scoped JSON and file endpoints |
+| `/index.html` | Public static | Standalone HTML landing page served from `public/index.html` |
+
+SEO metadata, Open Graph tags, Twitter cards, `SoftwareApplication` and `FAQPage` structured data, `/sitemap.xml` and `/robots.txt` are built in.
+
+> **API keys and deployment:** see [SETUP-GUIDE.md](./SETUP-GUIDE.md). It covers OpenRouter, Hugging Face video, Pollinations images, Kokoro and Vercel.
+
+## Local setup
+
+- Node.js 20.9+ (Node 22 supported)
+- PostgreSQL 14+
+- Internet access on first run when downloading browser ONNX models
+
+```bash
+cp .env.example .env
+# Set DATABASE_URL for PostgreSQL.
+npm install
+npx drizzle-kit push
+npx tsx scripts/seed.ts
+npm run dev
+```
+
+Open `http://localhost:3000`. `/` serves the Next.js home page and `/index.html` serves the standalone static entry page.
+
+## Database and demo accounts
+
+- Drizzle schema: `src/db/schema.ts`
+- Checked-in SQL migration & metadata: `drizzle/`
+- Seed script: `npx tsx scripts/seed.ts`
+
+| Demo email | Creator workspace | Password |
+|---|---|---|
+| `alex@pixelai.demo` | Alex · Writer | `PixelDemo2025!` |
+| `jordan@pixelai.demo` | Jordan · Designer | `PixelDemo2025!` |
+| `sam@pixelai.demo` | Sam · Filmmaker | `PixelDemo2025!` |
+| `taylor@pixelai.demo` | Taylor · Researcher | `PixelDemo2025!` |
+
+Change or disable demo accounts before exposing a public deployment. Seeded cover graphics are illustrative SVGs, and sample video/audio/image entries are explicitly marked as examples rather than generated media.
+
+## Environment variables
+
+All variables are listed in `.env.example`:
+
+- `DATABASE_URL` — PostgreSQL connection string.
+- `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL` — public site origins.
+- `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_MODEL` — server-side Google Gemini image generation and optional chat.
+- `OPENAI_API_KEY`, `OPENAI_MODEL` — optional server-side OpenAI chat.
+- `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` — optional server-side DeepSeek chat.
+- `RESEND_API_KEY`, `EMAIL_FROM` — optional verification and password-reset email delivery.
+- `PIXEL_STORAGE_MB`, `PIXEL_MAX_PROJECTS` — optional equal-for-everyone storage and project safety caps.
+
+Never prefix API keys with `NEXT_PUBLIC_`.
+
+## Authentication, ownership and privacy
+
+- Email/password accounts use salted `scrypt` password hashing, single-use expiring verification/reset tokens, and revocable `HttpOnly`, `SameSite=Lax` sessions stored as SHA-256 hashes in PostgreSQL.
+- Every project, asset, chat thread, message, generation and export query is strictly scoped to the authenticated owner.
+- Uploaded files are restricted to allowlisted MIME types and private downloads verify ownership on every request.
+
+## Validation
+
+```bash
+npx next typegen
+npm exec tsc -- --noEmit --pretty false
+npm run build
+```
+
+`/api/health` verifies PostgreSQL connectivity.
