@@ -21,7 +21,7 @@ export function workspaceProjectLimit() {
 
 export async function usedStorage(userId: string) {
   const [row] = await db
-    .select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::int` })
+    .select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::bigint` })
     .from(assets)
     .where(eq(assets.userId, userId));
   return Number(row?.bytes ?? 0);

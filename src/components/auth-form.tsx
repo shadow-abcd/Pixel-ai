@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
+import { safeNextPath } from "@/lib/redirect";
 
 type Mode = "login" | "signup" | "forgot" | "reset";
 const demoAccounts = [
@@ -16,16 +17,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [currentMode, setCurrentMode] = useState(mode);
-  const [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [link, setLink] = useState("");
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setToken(params.get("token") || "");
-  }, []);
+  const showDemoAccounts = process.env.NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS === "1";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -34,6 +30,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
     setMessage("");
     setLink("");
     const action = currentMode === "signup" ? "signup" : currentMode === "login" ? "login" : currentMode === "forgot" ? "forgot-password" : "reset-password";
+    // The reset token lives in the URL; read it at submit time (no effect/state).
+    const token = new URLSearchParams(window.location.search).get("token") || "";
     const body = action === "signup" ? { name, email, password }
       : action === "login" ? { email, password }
       : action === "forgot-password" ? { email }
@@ -43,12 +41,9 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "We couldn't complete that request. Please retry.");
       if (action === "login") {
-        // Only allow same-site relative redirects to prevent open-redirect phishing.
+        // Same-site relative redirects only — prevents open-redirect phishing.
         const requested = new URLSearchParams(window.location.search).get("next");
-        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/\\")
-          ? requested
-          : "/dashboard";
-        window.location.assign(next);
+        window.location.assign(safeNextPath(requested));
         return;
       }
       if (action === "signup") {
@@ -97,7 +92,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
             <button type="submit" className="button button-dark auth-submit" disabled={busy}>{busy ? <><span className="spinner" /> {currentMode === "forgot" ? "Sending secure link…" : "One moment…"}</> : currentMode === "signup" ? <>Create your free account <span>↗</span></> : currentMode === "login" ? <>Open your studio <span>↗</span></> : currentMode === "forgot" ? <>Send a reset link <span>↗</span></> : <>Update password <span>↗</span></>}</button>
           </form>
           {isForgot && <p className="auth-muted">We don’t disclose whether an email is registered.</p>}
-          {currentMode === "login" && <div className="demo-login"><div className="demo-login-heading"><span>TAKE A LOOK AROUND</span><i /> <span>DEMO ACCOUNTS</span></div><p>Try a seeded workspace. Password for each: <code>PixelDemo2025!</code></p><div className="demo-chip-row">{demoAccounts.map((account) => <button key={account.email} onClick={() => { setEmail(account.email); setPassword("PixelDemo2025!"); setError(""); }} type="button">{account.label}</button>)}</div></div>}
+            {currentMode === "login" && showDemoAccounts && <div className="demo-login"><div className="demo-login-heading"><span>TAKE A LOOK AROUND</span><i /> <span>DEMO ACCOUNTS</span></div><p>Try a seeded workspace. Password for each: <code>PixelDemo2025!</code></p><div className="demo-chip-row">{demoAccounts.map((account) => <button key={account.email} onClick={() => { setEmail(account.email); setPassword("PixelDemo2025!"); setError(""); }} type="button">{account.label}</button>)}</div></div>}
           <p className="auth-privacy">By continuing, you agree to keep this a kind little corner of the internet. <span>🔒 Your files stay private to your account.</span></p>
         </div>
       </section>
