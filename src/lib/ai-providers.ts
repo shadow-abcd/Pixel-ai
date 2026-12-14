@@ -1,4 +1,6 @@
-export type RemoteChatProvider = "openai" | "deepseek" | "gemini" | "openrouter";
+import type { RemoteChatProvider } from "@/lib/chat-providers";
+
+export type { RemoteChatProvider };
 
 export const PIXEL_AI_IDENTITY_SYSTEM = `You are Pixel_ai (name: Pixel_ai) — the intelligent, warm, creative, and precise AI assistant powering the Pixel_ai all-in-one creative studio.
 

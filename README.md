@@ -38,7 +38,7 @@ Pixel_ai combines a prerendered public marketing website and an authenticated cr
 
 SEO metadata, Open Graph tags, Twitter cards, `SoftwareApplication` and `FAQPage` structured data, `/sitemap.xml` and `/robots.txt` are built in.
 
-> **API keys and deployment:** see [SETUP-GUIDE.md](./SETUP-GUIDE.md). It covers OpenRouter, Hugging Face video, Pollinations images, Kokoro and Vercel.
+> **API keys and deployment:** see [SETUP-GUIDE.md](./SETUP-GUIDE.md). It covers OpenRouter, Hugging Face video, Pollinations images, Kokoro and Vercel — including hosting limits such as Vercel's ~4.5 MB request-body cap, which rejects file uploads larger than that.
 
 ## Local setup
 

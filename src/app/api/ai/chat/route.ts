@@ -1,15 +1,15 @@
 import { remoteChat, type RemoteChatProvider } from "@/lib/ai-providers";
+import { isRemoteChatProvider } from "@/lib/chat-providers";
 import { getApiUser, parseJson } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 type Body = { provider?: unknown; messages?: unknown };
-const providers = ["openai", "deepseek", "gemini", "openrouter"] as const;
 
 export async function POST(request: Request) {
   const { user, response } = await getApiUser();
   if (response || !user) return response;
   const body = await parseJson<Body>(request);
-  if (!body || !providers.includes(body.provider as RemoteChatProvider) || !Array.isArray(body.messages)) return Response.json({ error: "Choose a connected model and provide messages." }, { status: 400 });
+  if (!body || !isRemoteChatProvider(body.provider) || !Array.isArray(body.messages)) return Response.json({ error: "Choose a connected model and provide messages." }, { status: 400 });
   const messages = body.messages
     .filter((item): item is { role: string; content: string } => Boolean(
       item && typeof item === "object" &&
