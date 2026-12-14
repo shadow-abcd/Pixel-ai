@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { assets, generations, projects } from "@/db/schema";
+import { assets, generations, projects, usageEvents } from "@/db/schema";
 import { createOwnedAsset } from "@/lib/asset-create";
 import { getApiUser, isUuid, parseJson } from "@/lib/http";
+import { dailyImageLimit } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -125,6 +126,31 @@ export async function POST(request: Request) {
   const model = safeModel(body?.model);
   const style = typeof body?.style === "string" ? body.style.trim().slice(0, 100) : "";
   const fullPrompt = style ? `${prompt}\n\nVisual direction: ${style}.` : prompt;
+
+  // Per-user daily image cap (Gemini is billed; Pollinations is fair-use).
+  // Reserve the attempt first so concurrent requests cannot all pass the same
+  // check; if the reservation pushes today over the limit, undo it. Failed
+  // generations still count — they may have consumed provider quota.
+  const imageLimit = dailyImageLimit();
+  const dayStart = new Date();
+  dayStart.setUTCHours(0, 0, 0, 0);
+  const [reservation] = await db
+    .insert(usageEvents)
+    .values({ userId: user.id, kind: "image_generation", units: variationCount, metadata: { provider: usePollinations ? "pollinations" : "gemini", model } })
+    .returning({ id: usageEvents.id });
+  const [usedRow] = await db
+    .select({ units: sql<number>`coalesce(sum(${usageEvents.units}), 0)::bigint` })
+    .from(usageEvents)
+    .where(and(eq(usageEvents.userId, user.id), eq(usageEvents.kind, "image_generation"), gte(usageEvents.createdAt, dayStart)));
+  const imagesUsedToday = Number(usedRow?.units ?? 0);
+  if (imagesUsedToday > imageLimit) {
+    await db.delete(usageEvents).where(eq(usageEvents.id, reservation.id));
+    return Response.json(
+      { error: `Today's image limit of ${imageLimit} has been reached (resets midnight UTC). Try again tomorrow, or raise PIXEL_IMAGE_DAILY_LIMIT.`, limit: imageLimit, used: Math.max(0, imagesUsedToday - variationCount) },
+      { status: 429 },
+    );
+  }
+
   const jobs = await db.insert(generations).values(Array.from({ length: variationCount }, () => ({
     userId: user.id,
     projectId,

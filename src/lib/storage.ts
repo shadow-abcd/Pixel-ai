@@ -19,6 +19,12 @@ export function workspaceProjectLimit() {
   return envNumber("PIXEL_MAX_PROJECTS", 10_000);
 }
 
+// Daily image-generation cap per user. Gemini image calls are billed, so an
+// authenticated user must not be able to run unbounded generations.
+export function dailyImageLimit() {
+  return envNumber("PIXEL_IMAGE_DAILY_LIMIT", 100);
+}
+
 export async function usedStorage(userId: string) {
   const [row] = await db
     .select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::bigint` })

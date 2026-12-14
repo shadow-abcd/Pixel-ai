@@ -32,6 +32,7 @@ Pixel_ai combines a prerendered public marketing website and an authenticated cr
 | `/about`, `/contact` | Public | Product philosophy and operator contact channels |
 | `/privacy`, `/terms` | Public | Privacy and terms pages ready for operator customisation |
 | `/login`, `/signup`, `/forgot-password`, `/reset-password` | Public | Account access and recovery |
+| `/verify-email` | Public | Email confirmation page (click-to-confirm so mail scanners can't consume the token) |
 | `/dashboard`, `/humanizer`, `/image-studio`, `/video-studio`, `/voiceover`, `/chat`, `/thinking`, `/research`, `/projects`, `/assets`, `/storage`, `/settings` | Authenticated | Private creative workspace; unauthenticated visits redirect to `/login` |
 | `/api/*` | Authenticated | Owner-scoped JSON and file endpoints |
 | `/index.html` | Public static | Standalone HTML landing page served from `public/index.html` |
@@ -83,13 +84,15 @@ All variables are listed in `.env.example`:
 - `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` — optional server-side DeepSeek chat.
 - `RESEND_API_KEY`, `EMAIL_FROM` — optional verification and password-reset email delivery.
 - `PIXEL_STORAGE_MB`, `PIXEL_MAX_PROJECTS` — optional equal-for-everyone storage and project safety caps.
+- `PIXEL_IMAGE_DAILY_LIMIT` — images per user per day (default `100`, resets midnight UTC); caps Gemini spend.
 - `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` — set to `1` to show one-click demo login chips (local development only; leave unset in production).
 
 Never prefix API keys with `NEXT_PUBLIC_`.
 
 ## Authentication, ownership and privacy
 
-- Email/password accounts use salted `scrypt` password hashing, single-use expiring verification/reset tokens, and revocable `HttpOnly`, `SameSite=Lax` sessions stored as SHA-256 hashes in PostgreSQL.
+- Email/password accounts use salted `scrypt` password hashing, single-use expiring verification/reset tokens (confirmation is click-to-confirm, so link prefetchers can't burn them), and revocable `HttpOnly`, `SameSite=Lax` sessions stored as SHA-256 hashes in PostgreSQL.
+- Signup responses never reveal whether an email is already registered; the real owner gets a "you already have an account" notice instead.
 - Every project, asset, chat thread, message, generation and export query is strictly scoped to the authenticated owner.
 - Uploaded files are restricted to allowlisted MIME types and private downloads verify ownership on every request.
 

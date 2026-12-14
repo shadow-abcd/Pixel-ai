@@ -63,10 +63,10 @@ export async function GET(_request: Request, context: RouteContext) {
   if (action === "verify-email") {
     const token = new URL(_request.url).searchParams.get("token") || "";
     if (!token) return Response.json({ error: "Verification link is missing its token." }, { status: 400 });
-    const [user] = await db.select().from(users).where(and(eq(users.emailTokenHash, digestToken(token)), gt(users.emailTokenExpiresAt, new Date()))).limit(1);
-    if (!user) return Response.json({ error: "That verification link has expired or was already used." }, { status: 400 });
-    await db.update(users).set({ verifiedAt: new Date(), emailTokenHash: null, emailTokenExpiresAt: null, updatedAt: new Date() }).where(eq(users.id, user.id));
-    return Response.redirect(`${appOrigin()}/settings?verified=1`, 303);
+    // GET never consumes the token: mail scanners prefetch links, and burning
+    // the single-use token would break verification for the real user. The
+    // confirmation page POSTs to complete verification.
+    return Response.redirect(`${appOrigin()}/verify-email?token=${encodeURIComponent(token)}`, 303);
   }
   return Response.json({ error: "Not found." }, { status: 404 });
 }
@@ -92,19 +92,27 @@ export async function POST(request: Request, context: RouteContext) {
     if (!validEmail.test(email)) return Response.json({ error: "Enter a valid email address." }, { status: 400 });
     if (!name) return Response.json({ error: "Enter your name." }, { status: 400 });
     if (!validPassword(body.password)) return Response.json({ error: "Use a password with at least 10 characters." }, { status: 400 });
+    // Hash before the existence check so both paths pay the same scrypt cost.
+    const passwordHash = hashPassword(body.password);
     const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-    if (existing.length) return Response.json({ error: "An account with that email already exists. Try signing in." }, { status: 409 });
+    if (existing.length) {
+      // Never disclose whether an account exists (signup enumeration). Reply
+      // exactly like a fresh signup and notify the real owner instead.
+      const notified = await sendTransactionalEmail(email, "You already have a Pixel_ai account",
+        `<p>Hi ${escapeHtml(name)},</p><p>Someone tried to create a Pixel_ai account with this address, but it is already registered. If that was you, just sign in — or reset your password if you have forgotten it.</p><p><a href="${appOrigin()}/login">Sign in</a> · <a href="${appOrigin()}/forgot-password">Reset password</a></p>`).catch(() => false);
+      return Response.json({ user: null, emailVerification: notified ? "sent" : "not_configured" }, { status: 201 });
+    }
 
     const token = newOpaqueToken();
     try {
       const [created] = await db.insert(users).values({
         email,
         name,
-        passwordHash: hashPassword(body.password),
+        passwordHash,
         emailTokenHash: digestToken(token),
         emailTokenExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
       }).returning();
-      const verifyUrl = `${appOrigin()}/api/auth/verify-email?token=${encodeURIComponent(token)}`;
+      const verifyUrl = `${appOrigin()}/verify-email?token=${encodeURIComponent(token)}`;
       const emailed = await sendTransactionalEmail(email, "Confirm your Pixel_ai email", `<p>Hi ${escapeHtml(name)},</p><p>Confirm your address to secure your Pixel_ai account.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>This link expires in 24 hours.</p>`).catch(() => false);
       await createSession(created.id, request.headers.get("user-agent"));
       return Response.json({
@@ -156,6 +164,15 @@ export async function POST(request: Request, context: RouteContext) {
     if (!user) return Response.json({ error: "Sign in to continue." }, { status: 401 });
     await revokeAllUserSessions(user.id);
     return Response.json({ ok: true });
+  }
+
+  if (action === "verify-email") {
+    const token = typeof body.token === "string" ? body.token : "";
+    if (!token) return Response.json({ error: "Verification link is missing its token." }, { status: 400 });
+    const [user] = await db.select().from(users).where(and(eq(users.emailTokenHash, digestToken(token)), gt(users.emailTokenExpiresAt, new Date()))).limit(1);
+    if (!user) return Response.json({ error: "That verification link has expired or was already used. If your address is already verified, sign in instead." }, { status: 400 });
+    await db.update(users).set({ verifiedAt: new Date(), emailTokenHash: null, emailTokenExpiresAt: null, updatedAt: new Date() }).where(eq(users.id, user.id));
+    return Response.json({ ok: true, verified: true });
   }
 
   if (action === "forgot-password") {
