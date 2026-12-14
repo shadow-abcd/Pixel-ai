@@ -41,7 +41,7 @@ Yes to both. The terminal is how you run the project, and Copilot is fine for ed
 
 * Open the **unzipped folder** in VS Code (File, Open Folder), not the zip.
 * Let Copilot edit code, but never paste your real keys into a chat window. Put them only in `.env`.
-* `.env` must stay out of Git. Add a `.gitignore` line `.env` if you create a repo (the zip has no `.gitignore`).
+* `.env` must stay out of Git. The repo's `.gitignore` already excludes `.env` and `.env.*` (only `.env.example` is tracked) — don't remove those rules.
 * After Copilot changes anything, run `npm run typecheck` and `npm run build`. If they pass, you are safe.
 
 ## 3. First run on your computer
@@ -52,8 +52,7 @@ You need Node.js 20.9 or newer (22 works) and PostgreSQL 14+.
 unzip build-pixelai-ai-platform.zip
 cd build-pixelai-ai-platform
 cp .env.example .env        # then open .env and fill in the keys
-npm install
-npm install @gradio/client  # makes sure you get the current version
+npm install        # installs exactly the versions pinned in package-lock.json
 npx drizzle-kit push        # creates the database tables
 npx tsx scripts/seed.ts     # optional demo accounts, skip on a public site
 npm run dev
@@ -114,6 +113,7 @@ Honest limits:
 Watch out for these on free tiers (verify current limits on each provider's pricing page):
 * **Function time:** the video route asks for 300 seconds. Your plan must allow that, or long videos will time out.
 * **Response size:** Vercel limits non-streamed function responses to roughly 4.5 MB. This app serves images and videos from the database through a function, so large clips may not play on Vercel. Short clips usually fit. For serious video, host on a small VPS or move files to object storage.
+* **Request size:** Vercel limits function *request* bodies to roughly 4.5 MB. This app accepts uploads up to 50 MB in the browser, so any single file over ~4.5 MB fails with a 413 on Vercel (smaller images, text and audio work fine). For large uploads on Vercel, chunk the file or store it in object storage; on a VPS/self-hosted Node server the limit does not apply.
 * **Database size:** files are stored in Postgres as base64, which is about a third larger than the file. Free database tiers fill up fast with video.
 * **Demo accounts:** do not run the seed script on a public site, or delete those users afterwards.
 * Vercel's free Hobby plan is meant for personal, non-commercial projects.
@@ -128,5 +128,5 @@ Watch out for these on free tiers (verify current limits on each provider's pric
 | "Video generation is not set up" | `HF_TOKEN` or `HF_VIDEO_SPACE` missing |
 | "ZeroGPU quota exceeded" | Your free GPU time is used up. Wait or upgrade |
 | Pollinations 401/403 | Add `POLLINATIONS_API_KEY` |
-| Build error about `@gradio/client` | Run `npm install @gradio/client` |
+| Build error about `@gradio/client` | Delete `node_modules` and run `npm ci` (installs the pinned versions from `package-lock.json`) |
 | `DATABASE_URL is required` | `.env` is missing or in the wrong folder |

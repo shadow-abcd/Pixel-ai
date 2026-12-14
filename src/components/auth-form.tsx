@@ -43,7 +43,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "We couldn't complete that request. Please retry.");
       if (action === "login") {
-        window.location.assign(new URLSearchParams(window.location.search).get("next") || "/dashboard");
+        // Only allow same-site relative redirects to prevent open-redirect phishing.
+        const requested = new URLSearchParams(window.location.search).get("next");
+        const next = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.startsWith("/\\")
+          ? requested
+          : "/dashboard";
+        window.location.assign(next);
         return;
       }
       if (action === "signup") {

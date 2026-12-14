@@ -2,12 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { chatThreads, projects } from "@/db/schema";
 import { getApiUser, isUuid, parseJson } from "@/lib/http";
+import { isChatProvider } from "@/lib/chat-providers";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
 type Body = { title?: unknown; folder?: unknown; provider?: unknown; mode?: unknown; pinned?: unknown; favorite?: unknown; projectId?: unknown };
 const modes = ["chat", "thinking", "research", "humanizer"];
-const providers = ["local-qwen", "openai", "deepseek", "gemini"];
 
 export async function PATCH(request: Request, context: Context) {
   const { user, response } = await getApiUser();
@@ -26,7 +26,7 @@ export async function PATCH(request: Request, context: Context) {
   if (typeof body.pinned === "boolean") update.pinned = body.pinned;
   if (typeof body.favorite === "boolean") update.favorite = body.favorite;
   if (typeof body.mode === "string" && modes.includes(body.mode)) update.mode = body.mode;
-  if (typeof body.provider === "string" && providers.includes(body.provider)) update.provider = body.provider;
+  if (isChatProvider(body.provider)) update.provider = body.provider;
   if (typeof body.projectId === "string" || body.projectId === null) {
     const projectId = typeof body.projectId === "string" && body.projectId ? body.projectId : null;
     if (projectId) {
