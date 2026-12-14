@@ -3,10 +3,12 @@ import { db } from "@/db";
 import { sessions, usageEvents, users } from "@/db/schema";
 import {
   cleanEmail,
+  clientIp,
   clearSessionCookie,
   createSession,
   currentSessionToken,
   digestToken,
+  enforceKeyRateLimit,
   getAuthedUser,
   hashPassword,
   newOpaqueToken,
@@ -23,6 +25,14 @@ export const dynamic = "force-dynamic";
 const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const validPassword = (value: unknown): value is string => typeof value === "string" && value.length >= 10 && value.length <= 200;
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] || char);
+
+// One scrypt hash, computed once per process, so unknown-account logins take
+// the same CPU path as real ones without paying scrypt on every request.
+let unknownAccountHash: string | null = null;
+function getUnknownAccountHash() {
+  unknownAccountHash ??= hashPassword("Pixel_ai_unknown_account_constant_time_check");
+  return unknownAccountHash;
+}
 
 type RouteContext = { params: Promise<{ action: string }> };
 
@@ -64,6 +74,11 @@ export async function GET(_request: Request, context: RouteContext) {
 export async function POST(request: Request, context: RouteContext) {
   const { action } = await context.params;
   if (!originAllowed(request)) return Response.json({ error: "Invalid request origin." }, { status: 403 });
+  // Per-IP throttle on every state-changing auth action (login brute force,
+  // signup floods, password-reset spam): 30 attempts/minute.
+  if (!(await enforceKeyRateLimit(`auth-ip:${clientIp(request)}`, 30))) {
+    return Response.json({ error: "Too many attempts from this device. Wait a minute and try again." }, { status: 429 });
+  }
   let body: Record<string, unknown>;
   try {
     body = await request.json();
@@ -105,16 +120,28 @@ export async function POST(request: Request, context: RouteContext) {
 
   if (action === "login") {
     const email = cleanEmail(body.email);
+    const ip = clientIp(request);
     const [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
     const since = new Date(Date.now() - 15 * 60 * 1000);
-    const [failureCount] = user ? await db.select({ count: sql<number>`count(*)::int` }).from(usageEvents).where(and(eq(usageEvents.userId, user.id), eq(usageEvents.kind, "login_failure"), gte(usageEvents.createdAt, since))) : [{ count: 0 }];
-    const locked = Number(failureCount?.count ?? 0) >= 10;
-    const dummyHash = hashPassword("Pixel_ai_unknown_account_constant_time_check");
-    const passwordValid = typeof body.password === "string" && verifyPassword(body.password, user?.passwordHash || dummyHash);
+    let locked = false;
+    if (user) {
+      const failures = await db
+        .select({ metadata: usageEvents.metadata })
+        .from(usageEvents)
+        .where(and(eq(usageEvents.userId, user.id), eq(usageEvents.kind, "login_failure"), gte(usageEvents.createdAt, since)));
+      // Lock only the failing IP (10 attempts) with a higher global backstop
+      // (50) for distributed attempts, so a stranger burning passwords cannot
+      // lock the account owner out of their own account.
+      locked = failures.filter((failure) => failure.metadata.ip === ip).length >= 10 || failures.length >= 50;
+    }
+    const passwordValid = typeof body.password === "string" && verifyPassword(body.password, user?.passwordHash || getUnknownAccountHash());
     if (!user || locked || !passwordValid) {
-      if (user && !locked) await db.insert(usageEvents).values({ userId: user.id, kind: "login_failure", units: 1, metadata: { at: new Date().toISOString() } });
+      if (user && !locked) await db.insert(usageEvents).values({ userId: user.id, kind: "login_failure", units: 1, metadata: { at: new Date().toISOString(), ip } });
       return Response.json({ error: "Email or password is incorrect." }, { status: 401 });
     }
+    // A successful login clears old failures so past typos cannot lock the
+    // account later in the same window.
+    await db.delete(usageEvents).where(and(eq(usageEvents.userId, user.id), eq(usageEvents.kind, "login_failure")));
     await createSession(user.id, request.headers.get("user-agent"));
     return Response.json({ user: publicUser(user) });
   }

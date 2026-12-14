@@ -70,7 +70,7 @@ Open `http://localhost:3000`. `/` serves the Next.js home page and `/index.html`
 | `sam@pixelai.demo` | Sam · Filmmaker | `PixelDemo2025!` |
 | `taylor@pixelai.demo` | Taylor · Researcher | `PixelDemo2025!` |
 
-Change or disable demo accounts before exposing a public deployment. Seeded cover graphics are illustrative SVGs, and sample video/audio/image entries are explicitly marked as examples rather than generated media.
+Change or disable demo accounts before exposing a public deployment. The login screen shows one-click demo chips only when `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS=1` (set in `.env.example` for local use; leave unset in production so credentials are never advertised). Seeded cover graphics are illustrative SVGs, and sample video/audio/image entries are explicitly marked as examples rather than generated media.
 
 ## Environment variables
 
@@ -83,6 +83,7 @@ All variables are listed in `.env.example`:
 - `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` — optional server-side DeepSeek chat.
 - `RESEND_API_KEY`, `EMAIL_FROM` — optional verification and password-reset email delivery.
 - `PIXEL_STORAGE_MB`, `PIXEL_MAX_PROJECTS` — optional equal-for-everyone storage and project safety caps.
+- `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` — set to `1` to show one-click demo login chips (local development only; leave unset in production).
 
 Never prefix API keys with `NEXT_PUBLIC_`.
 

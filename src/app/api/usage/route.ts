@@ -13,7 +13,7 @@ export async function GET() {
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
   const [storage, projectCount, chatCount, generationCount, recentActivity] = await Promise.all([
-    db.select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::int` }).from(assets).where(eq(assets.userId, user.id)),
+    db.select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::bigint` }).from(assets).where(eq(assets.userId, user.id)),
     db.select({ count: sql<number>`count(*)::int` }).from(projects).where(eq(projects.userId, user.id)),
     db.select({ count: sql<number>`count(*)::int` }).from(chatThreads).where(eq(chatThreads.userId, user.id)),
     db.select({ count: sql<number>`count(*)::int` }).from(generations).where(and(eq(generations.userId, user.id), gte(generations.createdAt, monthStart))),

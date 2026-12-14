@@ -141,6 +141,17 @@ export const generations = pgTable(
   (table) => [index("generations_user_created_idx").on(table.userId, table.createdAt)],
 );
 
+// Compact fixed-window rate-limit counters: one row per key (user or IP),
+// upserted atomically. Replaces counting usage_events rows per request.
+export const rateLimits = pgTable(
+  "rate_limits",
+  {
+    key: text("key").primaryKey(),
+    windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+    count: integer("count").notNull().default(0),
+  },
+);
+
 export const usageEvents = pgTable(
   "usage_events",
   {

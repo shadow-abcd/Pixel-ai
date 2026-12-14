@@ -58,6 +58,7 @@ export function SiteFooter() {
             <Link href="/login">Log in</Link>
             <Link href="/signup">Create account</Link>
             <Link href="/forgot-password">Reset password</Link>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- /index.html is a static file, not an app route; Link navigation would break it */}
             <a href="/index.html">Static entry</a>
           </div>
           <div>
