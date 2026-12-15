@@ -79,6 +79,7 @@ Good to know:
 2. Put it in `.env` as `GROQ_API_KEY=gsk_...`.
 3. Optionally set `GROQ_MODEL`. The default is `openai/gpt-oss-120b`, Groq's production model (the older `llama-3.3-70b-versatile` ID was retired in August 2026).
 4. In the app: Chat, top-right dropdown, choose **Groq**.
+5. Attach images in Chat (JPEG, PNG or WebP, up to 2MB). Groq serves them with its vision model — `GROQ_VISION_MODEL`, default `qwen/qwen3.8-27b` — because the text model `openai/gpt-oss-120b` cannot read images.
 
 ## 5. Image generation (Pollinations)
 
