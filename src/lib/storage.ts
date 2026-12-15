@@ -19,8 +19,9 @@ export function workspaceProjectLimit() {
   return envNumber("PIXEL_MAX_PROJECTS", 10_000);
 }
 
-// Daily image-generation cap per user. Gemini image calls are billed, so an
-// authenticated user must not be able to run unbounded generations.
+// Daily image-generation cap per user. Images go through the free
+// Pollinations endpoint, but unbounded generation still wastes bandwidth and
+// fills storage, so every account gets a fixed daily allowance.
 export function dailyImageLimit() {
   return envNumber("PIXEL_IMAGE_DAILY_LIMIT", 100);
 }

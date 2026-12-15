@@ -43,7 +43,7 @@ export default function ContactPage() {
       <section className="shell-width contact-help">
         <h2>Before you write in</h2>
         <div className="contact-help-grid">
-          <div><strong>Image generation unavailable?</strong><p>The server needs a Google Gemini API key configured by the site operator. Image Studio shows the exact status.</p></div>
+          <div><strong>Image generation failing?</strong><p>Images are free and keyless via Pollinations. If the service is busy or rate-limiting, Image Studio shows the exact provider error — retry in a moment.</p></div>
           <div><strong>First voiceover taking a moment?</strong><p>Kokoro downloads its voice model once and caches it locally in your browser for instant reuse.</p></div>
           <div><strong>Lost your password?</strong><p>Use the <Link href="/forgot-password">password reset</Link> page. Links are single-use and expire.</p></div>
         </div>

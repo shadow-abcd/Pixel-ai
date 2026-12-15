@@ -28,7 +28,7 @@ export default function AboutPage() {
         <article className="about-card">
           <span className="about-icon">◉</span>
           <h2>Clear about what is connected</h2>
-          <p>Image generation uses Google's current Gemini models and says so. Video generation has no provider configured, so the app tells you plainly instead of showing a placeholder clip.</p>
+          <p>Image generation runs on the free Pollinations Flux service and says so. Video generation has no provider configured, so the app tells you plainly instead of showing a placeholder clip.</p>
         </article>
         <article className="about-card">
           <span className="about-icon">☁</span>

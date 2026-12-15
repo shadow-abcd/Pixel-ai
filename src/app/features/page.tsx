@@ -6,7 +6,7 @@ import { publicTools, siteUrl } from "@/lib/site";
 export const metadata: Metadata = {
   title: "Features",
   description:
-    "Every Pixel_ai tool in one free studio: humanizer, Gemini image generation, private Kokoro voiceovers, chat, thinking, research, projects and cloud storage.",
+    "Every Pixel_ai tool in one free studio: humanizer, free Flux image generation, private Kokoro voiceovers, chat, thinking, research, projects and cloud storage.",
   alternates: { canonical: `${siteUrl()}/features` },
   openGraph: { title: "Pixel_ai features", description: "One free creative workspace for words, images, voice, conversations and project storage.", url: `${siteUrl()}/features` },
 };

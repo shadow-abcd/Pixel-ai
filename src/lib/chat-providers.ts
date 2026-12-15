@@ -3,11 +3,11 @@
 // in one module prevents the drift where a provider accepted by the UI was
 // silently coerced or ignored by the API routes.
 
-export const CHAT_PROVIDERS = ["local-qwen", "openai", "deepseek", "gemini", "openrouter"] as const;
+export const CHAT_PROVIDERS = ["local-qwen", "openai", "deepseek", "groq", "openrouter"] as const;
 export type ChatProvider = (typeof CHAT_PROVIDERS)[number];
 
 // Providers that call a remote API from the server (excludes the in-browser local model).
-export const REMOTE_CHAT_PROVIDERS = ["openai", "deepseek", "gemini", "openrouter"] as const;
+export const REMOTE_CHAT_PROVIDERS = ["openai", "deepseek", "groq", "openrouter"] as const;
 export type RemoteChatProvider = (typeof REMOTE_CHAT_PROVIDERS)[number];
 
 export function isChatProvider(value: unknown): value is ChatProvider {
