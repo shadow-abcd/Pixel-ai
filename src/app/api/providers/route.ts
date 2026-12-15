@@ -1,30 +1,21 @@
 import { getApiUser } from "@/lib/http";
-import { hasEmailDelivery, hasGeminiImage, hasHuggingFace, hasOpenRouter } from "@/lib/env";
+import { hasEmailDelivery, hasGroq, hasHuggingFace, hasOpenRouter } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
-const geminiImageModels = [
-  { id: "gemini-nano-banana-2.1", name: "Nano Banana 2.1 · recommended" },
-  { id: "gemini-3.1-flash-image", name: "Gemini 3.1 Flash Image" },
-  { id: "gemini-3.1-flash-lite-image", name: "Gemini 3.1 Flash Lite Image" },
-  { id: "gemini-3-pro-image", name: "Gemini 3 Pro Image" },
-  { id: "gemini-2.5-flash-image", name: "Gemini 2.5 Flash Image" },
-];
-
 export async function GET() {
   const { user, response } = await getApiUser();
   if (response || !user) return response;
-  const configuredModel = process.env.GEMINI_IMAGE_MODEL?.trim() || "gemini-nano-banana-2.1";
   return Response.json({
     providers: {
       localModel: "onnx-community/Qwen2.5-0.5B-Instruct",
       localTts: "onnx-community/Kokoro-82M-v1.0-ONNX",
       image: {
-        connected: hasGeminiImage,
-        name: "Google Gemini native image generation",
-        model: geminiImageModels.some((model) => model.id === configuredModel) ? configuredModel : "gemini-nano-banana-2.1",
-        models: geminiImageModels,
-        note: "Google Imagen was retired from the Gemini API. Nano Banana is Google's current Gemini-native image-generation family.",
-        needsKey: !hasGeminiImage,
+        connected: true,
+        name: "Pollinations Flux image generation (free, no key)",
+        model: "flux",
+        models: [{ id: "flux", name: "Flux · free, no key needed" }],
+        note: "Images are rendered by the free Pollinations Flux endpoint. No API key or account is required; the service applies its own fair-use limits.",
+        needsKey: false,
       },
       video: {
         connected: hasHuggingFace && Boolean(process.env.HF_VIDEO_SPACE),
@@ -35,7 +26,7 @@ export async function GET() {
       openrouter: { connected: hasOpenRouter, model: process.env.OPENROUTER_MODEL || "openrouter/free" },
       openai: { connected: Boolean(process.env.OPENAI_API_KEY), model: process.env.OPENAI_MODEL || "gpt-4o-mini" },
       deepseek: { connected: Boolean(process.env.DEEPSEEK_API_KEY), model: process.env.DEEPSEEK_MODEL || "deepseek-chat" },
-      gemini: { connected: Boolean(process.env.GEMINI_API_KEY), model: process.env.GEMINI_MODEL || "gemini-3.5-flash-lite" },
+      groq: { connected: hasGroq, model: process.env.GROQ_MODEL || "openai/gpt-oss-120b" },
       email: hasEmailDelivery,
     },
   });

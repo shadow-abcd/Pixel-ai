@@ -3,7 +3,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 const features = [
   { number: "01", label: "Words, with feeling", title: "Make every sentence sound like you.", copy: "Thoughtful text humanization, local-first AI chat, and research notes that stay in your workspace.", icon: "✳", tone: "peach" },
-  { number: "02", label: "An image in mind", title: "Go from a spark to a finished frame.", copy: "Create images with Google's Gemini models, save the results, and keep every iteration close at hand.", icon: "◉", tone: "lilac" },
+  { number: "02", label: "An image in mind", title: "Go from a spark to a finished frame.", copy: "Create images with free Flux generation, save the results, and keep every iteration close at hand.", icon: "◉", tone: "lilac" },
   { number: "03", label: "A voice that fits", title: "Bring your script to life, privately.", copy: "Kokoro neural voiceover runs on your device. Your script never needs to leave your browser.", icon: "♫", tone: "butter" },
 ];
 

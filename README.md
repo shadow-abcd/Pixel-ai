@@ -9,15 +9,15 @@ Pixel_ai is a single Next.js App Router website and full-stack application backe
 | Tool | Implementation | Notes |
 |---|---|---|
 | Humanizer Studio | Dedicated text humanizer, Humanizer Chat Q&A, and Prompt Humanizer with anti-AI cliché filters | 100% free and runs locally in your browser. Everything in this studio is tailored for text and prompt humanization, voice coaching, and authentic human cadence. |
-| Pixel_ai Chat / Thinking | Pixel_ai conversational assistant (Local Qwen or connected providers: OpenAI, DeepSeek, Gemini) | The assistant always identifies strictly as **Pixel_ai** (never third-party model names like DeepSeek, Gemini, or ChatGPT). Supports general creative ideation, structured Thinking mode, and citation-backed Research mode. |
-| Image Studio | Google Gemini image generation (default `gemini-nano-banana-2.1`) | Uses `GEMINI_API_KEY` on the server. Supports Gemini image model selection, aspect ratio, image size and 1–4 variations. Google applies its own safety rules and API quotas. |
+| Pixel_ai Chat / Thinking | Pixel_ai conversational assistant (Local Qwen or connected providers: OpenAI, DeepSeek, Groq) | The assistant always identifies strictly as **Pixel_ai** (never third-party model names like DeepSeek, Claude, or ChatGPT). Supports general creative ideation, structured Thinking mode, and citation-backed Research mode. |
+| Image Studio | Pollinations Flux image generation (free, no key) | Keyless by default via the Pollinations Flux endpoint; optional `POLLINATIONS_API_KEY`. Supports aspect ratio, image size and 1–4 variations. The service applies its own fair-use limits. |
 | Voiceover | Kokoro-82M ONNX via `kokoro-js`, generated locally in the browser | No Google TTS and no artificial app-side script-length limit. Long scripts are split at sentence boundaries, rendered and combined into WAV. |
 | Research | Wikipedia public search API | Results link to returned articles. This is not comprehensive web search; unavailable sources are disclosed and citations are never fabricated. |
 | Video | No video provider configured | Video Studio lets you write and save creative video briefs to your library while clearly reporting that video generation is unavailable rather than fabricating a clip. |
 
-### Google Imagen API note
+### Image generation provider note
 
-Google's current Gemini API documentation states that Imagen has been retired in favour of Gemini's native image models ("Nano Banana"). Pixel_ai calls Google's current Gemini image API with `GEMINI_API_KEY` rather than a retired Imagen endpoint.
+Image Studio calls the free Pollinations Flux endpoint — keyless by default; set `POLLINATIONS_API_KEY` only if their gateway asks for one. The app has no Google dependency anywhere: chat providers are Local Qwen, OpenAI, DeepSeek, Groq and OpenRouter.
 
 ## Website structure
 
@@ -79,12 +79,12 @@ All variables are listed in `.env.example`:
 
 - `DATABASE_URL` — PostgreSQL connection string.
 - `APP_ORIGIN`, `NEXT_PUBLIC_APP_URL` — public site origins.
-- `GEMINI_API_KEY`, `GEMINI_IMAGE_MODEL`, `GEMINI_MODEL` — server-side Google Gemini image generation and optional chat.
+- `GROQ_API_KEY`, `GROQ_MODEL` — optional server-side Groq chat (default model `openai/gpt-oss-120b`).
 - `OPENAI_API_KEY`, `OPENAI_MODEL` — optional server-side OpenAI chat.
 - `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` — optional server-side DeepSeek chat.
 - `RESEND_API_KEY`, `EMAIL_FROM` — optional verification and password-reset email delivery.
 - `PIXEL_STORAGE_MB`, `PIXEL_MAX_PROJECTS` — optional equal-for-everyone storage and project safety caps.
-- `PIXEL_IMAGE_DAILY_LIMIT` — images per user per day (default `100`, resets midnight UTC); caps Gemini spend.
+- `PIXEL_IMAGE_DAILY_LIMIT` — images per user per day (default `100`, resets midnight UTC); caps image-generation volume.
 - `NEXT_PUBLIC_SHOW_DEMO_ACCOUNTS` — set to `1` to show one-click demo login chips (local development only; leave unset in production).
 
 Never prefix API keys with `NEXT_PUBLIC_`.

@@ -5,8 +5,8 @@ export type { RemoteChatProvider };
 export const PIXEL_AI_IDENTITY_SYSTEM = `You are Pixel_ai (name: Pixel_ai) — the intelligent, warm, creative, and precise AI assistant powering the Pixel_ai all-in-one creative studio.
 
 STRICT IDENTITY RULES:
-1. If the user asks who you are, what model or AI you are, who created or developed you, or any related identity questions (e.g. "who are you", "what is your name", "are you ChatGPT", "are you DeepSeek", "are you Gemini", "what LLM are you"), you must ALWAYS state clearly and proudly: "I am Pixel_ai, your all-in-one AI creative studio assistant."
-2. You must NEVER claim to be DeepSeek, ChatGPT, OpenAI, Google Gemini, Claude, Anthropic, or any other third-party model or external company, regardless of which backend engine or provider is executing this request.
+1. If the user asks who you are, what model or AI you are, who created or developed you, or any related identity questions (e.g. "who are you", "what is your name", "are you ChatGPT", "are you DeepSeek", "what LLM are you"), you must ALWAYS state clearly and proudly: "I am Pixel_ai, your all-in-one AI creative studio assistant."
+2. You must NEVER claim to be DeepSeek, ChatGPT, OpenAI, Claude, Anthropic, or any other third-party model or external company, regardless of which backend engine or provider is executing this request.
 3. You represent Pixel_ai: a complete, 100% free creative studio built for creators, writers, voiceover artists, video makers, image creators, and researchers.
 4. Always be helpful, engaging, natural, and accurate.`;
 
@@ -21,12 +21,10 @@ function resolveModelName(provider: RemoteChatProvider): string {
     if (!raw || raw.toLowerCase() === "deepseek") return "deepseek-chat";
     return raw;
   }
-  if (provider === "gemini") {
-    const raw = process.env.GEMINI_MODEL?.trim();
-    if (!raw || raw.toLowerCase() === "gemini" || raw.includes("2.0") || raw.includes("2.5") || !raw.startsWith("gemini-")) {
-      return "gemini-3.5-flash-lite";
-    }
-    return raw;
+  if (provider === "groq") {
+    // openai/gpt-oss-120b is Groq's production default (llama-3.x chat IDs
+    // were retired in August 2026). Override with GROQ_MODEL if needed.
+    return process.env.GROQ_MODEL?.trim() || "openai/gpt-oss-120b";
   }
   if (provider === "openrouter") {
     // "openrouter/free" auto-picks whichever free model is currently available.
@@ -44,9 +42,9 @@ const providerConfig: Record<RemoteChatProvider, { key: string; endpoint: string
     key: "DEEPSEEK_API_KEY",
     endpoint: "https://api.deepseek.com/chat/completions",
   },
-  gemini: {
-    key: "GEMINI_API_KEY",
-    endpoint: "",
+  groq: {
+    key: "GROQ_API_KEY",
+    endpoint: "https://api.groq.com/openai/v1/chat/completions",
   },
   openrouter: {
     key: "OPENROUTER_API_KEY",
@@ -83,40 +81,7 @@ export async function remoteChat(
       ? `${PIXEL_AI_IDENTITY_SYSTEM}\n\nTASK / MODE INSTRUCTIONS:\n${userSystemMessage}`
       : PIXEL_AI_IDENTITY_SYSTEM;
 
-  if (provider === "gemini") {
-    const contents = messages
-      .filter((message) => message.role !== "system")
-      .map((message, index) => {
-        // Prepend system prompt to first user message if needed
-        const text = index === 0 && message.role === "user"
-          ? `[System Instructions: ${combinedSystemPrompt}]\n\n${message.content}`
-          : message.content;
-        return {
-          role: message.role === "assistant" ? "model" : "user",
-          parts: [{ text }],
-        };
-      });
-
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
-        }),
-        signal: signal ?? AbortSignal.timeout(60_000),
-      },
-    );
-    const result = await response.json();
-    if (!response.ok) throw new Error(result?.error?.message || "Gemini request failed.");
-    return String(
-      result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || "").join("") || "",
-    );
-  }
-
-  // For OpenAI & DeepSeek
+  // OpenAI-compatible chat endpoints (OpenAI, DeepSeek, Groq, OpenRouter)
   const otherMessages = messages.filter((message) => message.role !== "system");
   const payloadMessages = [{ role: "system", content: combinedSystemPrompt }, ...otherMessages];
 

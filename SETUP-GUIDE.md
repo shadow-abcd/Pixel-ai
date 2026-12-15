@@ -8,7 +8,7 @@ This zip is **not** the Emergent.sh layout from your plan. It is a full Next.js 
 |---|---|
 | OpenRouter for Chat | **Added.** Pick "OpenRouter (free models)" in the chat dropdown. |
 | OpenRouter for Humanizer | **Added.** Uses your humanizer prompt, runs through OpenRouter when a key is set, otherwise falls back to the in-browser Qwen model. |
-| Pollinations image generation | **Added.** Used automatically when there is no Gemini key. |
+| Pollinations image generation | **Added.** The default and only image provider — free, no key. |
 | Kokoro TTS via Hugging Face Space | **Not changed on purpose.** Kokoro already runs inside the browser (kokoro-js). No token, no quota. See section 6. |
 | Wan2.1 video via HF Space | **Added.** Text to Video and Image to Video tabs call a Space you choose. |
 | Free hosting on Vercel | Works, but the app needs a hosted Postgres (Neon or Supabase free tier). See section 7. |
@@ -30,7 +30,7 @@ All keys go in **environment variables**, never in the code and never in the bro
 | `HF_VIDEO_SPACE`, `HF_VIDEO_ENDPOINT`, `HF_VIDEO_PARAMS` | The Space's "Use via API" page | Text to Video |
 | `HF_I2V_SPACE`, `HF_I2V_ENDPOINT`, `HF_I2V_PARAMS` | Same | Image to Video |
 | `POLLINATIONS_API_KEY` | https://enter.pollinations.ai | Optional. Only if image requests start failing with 401/403 |
-| `GEMINI_API_KEY` | https://aistudio.google.com/apikey | Optional. If set, Gemini is used for images instead of Pollinations |
+| `GROQ_API_KEY` | https://console.groq.com/keys | Optional. Fast open-model chat (default `openai/gpt-oss-120b`) |
 | `DATABASE_URL` | Local Postgres, Neon or Supabase | Everything (required) |
 
 Rules: no quotes around values, no spaces around `=`, never prefix a key with `NEXT_PUBLIC_`, and restart `npm run dev` after any change.
@@ -73,9 +73,16 @@ Good to know:
 * Free models have tight daily request limits and get swapped out without warning. If you see 429 errors, set `OPENROUTER_FALLBACK_MODELS` to two or three other `:free` model ids from the models page, separated by commas.
 * To change how the humanizer writes, edit the prompt text at the top of `src/app/api/ai/humanize/route.ts`.
 
+## 4b. Groq (optional fast chat)
+
+1. Make a key at console.groq.com/keys.
+2. Put it in `.env` as `GROQ_API_KEY=gsk_...`.
+3. Optionally set `GROQ_MODEL`. The default is `openai/gpt-oss-120b`, Groq's production model (the older `llama-3.3-70b-versatile` ID was retired in August 2026).
+4. In the app: Chat, top-right dropdown, choose **Groq**.
+
 ## 5. Image generation (Pollinations)
 
-Nothing to set up. With no `GEMINI_API_KEY`, Image Studio uses Pollinations Flux. The code tries the older keyless address first and switches to their newer gateway when `POLLINATIONS_API_KEY` is set. Their service has changed addresses before, so if images fail with 401 or 403, create a free key at enter.pollinations.ai and add it.
+Nothing to set up. Image Studio always uses Pollinations Flux. The code tries the older keyless address first and switches to their newer gateway when `POLLINATIONS_API_KEY` is set. Their service has changed addresses before, so if images fail with 401 or 403, create a free key at enter.pollinations.ai and add it.
 
 ## 6. Kokoro voice (keep it local)
 
@@ -123,6 +130,7 @@ Watch out for these on free tiers (verify current limits on each provider's pric
 | Symptom | Fix |
 |---|---|
 | "openrouter is not connected" | `OPENROUTER_API_KEY` missing or the server was not restarted |
+| "groq is not connected" | `GROQ_API_KEY` missing or the server was not restarted |
 | Chat shows 429 | Free model rate limit. Add fallbacks or wait |
 | Humanizer still slow and weak | No OpenRouter key, so it is using the small in-browser model |
 | "Video generation is not set up" | `HF_TOKEN` or `HF_VIDEO_SPACE` missing |

@@ -49,15 +49,15 @@ export const publicTools: PublicTool[] = [
     name: "Image Studio",
     tagline: "Go from a spark to a finished frame.",
     summary:
-      "Generate images with Google's current Gemini image models. Choose aspect ratio, resolution and variations, then keep every result in your private asset library.",
+      "Generate images with the free Pollinations Flux service — no API key needed. Choose aspect ratio, resolution and variations, then keep every result in your private asset library.",
     icon: "◉",
     tone: "lilac",
     appPath: "/image-studio",
-    provider: "Google Gemini image generation (Nano Banana)",
-    availability: "needs-key",
-    availabilityNote: "Powered by Google's Gemini API on the server. Google's quotas and safety policies apply.",
+    provider: "Pollinations Flux image generation (free, no key)",
+    availability: "available",
+    availabilityNote: "Powered by the free Pollinations Flux endpoint. No API key or account required; the service applies its own fair-use limits.",
     highlights: [
-      "Gemini image model selection with 1–4 variations",
+      "Free Flux image generation with 1–4 variations",
       "Aspect ratio and 1K / 2K resolution controls",
       "Results saved privately to your account library",
       "Download, favourite and organise every frame",
@@ -68,8 +68,8 @@ export const publicTools: PublicTool[] = [
       "Download the result or keep it in a project.",
     ],
     faqs: [
-      { question: "Which model is used?", answer: "Google's currently supported Gemini image models. Imagen was retired from the Gemini API, so Pixel_ai does not call it." },
-      { question: "Where do my prompts go?", answer: "Image prompts are sent from the Pixel_ai server to Google's Gemini API. The API key is never exposed to your browser." },
+      { question: "Which model is used?", answer: "The open Flux model served by the free Pollinations image API." },
+      { question: "Where do my prompts go?", answer: "Image prompts are sent from the Pixel_ai server to the free Pollinations image service, which renders and returns the image. No API key is involved." },
     ],
   },
   {
@@ -109,7 +109,7 @@ export const publicTools: PublicTool[] = [
     icon: "↗",
     tone: "mint",
     appPath: "/chat",
-    provider: "Pixel_ai (Local Qwen · optional OpenAI, DeepSeek or Gemini)",
+    provider: "Pixel_ai (Local Qwen · optional OpenAI, DeepSeek or Groq)",
     availability: "available",
     availabilityNote: "Local chat runs free in your browser. Hosted providers use server-side API keys when configured.",
     highlights: [

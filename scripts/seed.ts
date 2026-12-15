@@ -52,7 +52,7 @@ async function main() {
       await db.insert(generations).values([
         { userId: user.id, projectId: project.id, kind: "video", provider: "No provider configured", status: "needs_provider", prompt: "A five-second film of early morning light moving across a quiet studio.", error: "No video-generation provider is connected; this sample is a prompt only, not a generated video.", metadata: { sample: true, mode: "text-to-video" } },
         { userId: user.id, projectId: project.id, kind: "audio", provider: "Kokoro in-browser model", status: "example", prompt: "Welcome in. The coffee is fresh, and there is room to take your time.", metadata: { sample: true, note: "Render this example from Voiceover Studio; seed data never claims to contain generated audio." } },
-        { userId: user.id, projectId: project.id, kind: "image", provider: "Google Gemini image model", status: "example", prompt: "A quiet sunrise over a small neighborhood coffee shop, soft editorial illustration.", metadata: { sample: true, note: "This is a prompt example; no image generation is claimed until you start a Gemini image job." } },
+        { userId: user.id, projectId: project.id, kind: "image", provider: "Pollinations Flux image model", status: "example", prompt: "A quiet sunrise over a small neighborhood coffee shop, soft editorial illustration.", metadata: { sample: true, note: "This is a prompt example; no image generation is claimed until you generate an image in Image Studio." } },
       ]);
     }
     await db.insert(usageEvents).values({ userId: user.id, kind: "seeded_workspace", units: 1, metadata: { demo: true } });

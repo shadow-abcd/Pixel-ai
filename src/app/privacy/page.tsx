@@ -31,8 +31,8 @@ export default function PrivacyPage() {
 
         <h2>Third-party processing</h2>
         <ul>
-          <li><strong>Google Gemini</strong> — image prompts and optional Gemini chat messages are sent from our server to Google. Google’s terms, retention and safety policies apply.</li>
-          <li><strong>OpenAI / DeepSeek</strong> — used only if the operator configures those keys and you select that provider.</li>
+          <li><strong>Pollinations</strong> — image prompts are sent from our server to the free Pollinations image service to render your image. Their terms and retention policies apply.</li>
+          <li><strong>OpenAI / DeepSeek / Groq</strong> — used only if the operator configures those keys and you select that provider.</li>
           <li><strong>Wikipedia</strong> — research queries are sent to its public search API.</li>
           <li><strong>Resend</strong> — optionally delivers verification and password-reset email.</li>
         </ul>

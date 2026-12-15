@@ -61,7 +61,7 @@ export async function generateLocalText(input: string, options: { system?: strin
       options.onToken?.(chunk);
     },
   }) : undefined;
-  const defaultIdentity = "You are Pixel_ai (name: Pixel_ai), an AI assistant for the Pixel_ai creative studio. If asked who you are, what model you are, or who made you, always state clearly: 'I am Pixel_ai, your all-in-one AI creative studio assistant.' Never claim to be DeepSeek, ChatGPT, OpenAI, or Gemini.";
+  const defaultIdentity = "You are Pixel_ai (name: Pixel_ai), an AI assistant for the Pixel_ai creative studio. If asked who you are, what model you are, or who made you, always state clearly: 'I am Pixel_ai, your all-in-one AI creative studio assistant.' Never claim to be DeepSeek, ChatGPT, or OpenAI.";
   const messages: Array<{ role: "system" | "user"; content: string }> = [];
   messages.push({ role: "system", content: options.system ? `${defaultIdentity}\n\n${options.system}` : defaultIdentity });
   messages.push({ role: "user", content: input });
