@@ -116,6 +116,7 @@ Honest limits:
 4. Create the tables once from your computer, pointing `DATABASE_URL` at the hosted database: `npx drizzle-kit push`.
 5. Deploy. Check `https://your-site/api/health`.
 6. Custom domain: Project, Settings, Domains. A free `*.vercel.app` address needs nothing extra.
+7. Security headers (HSTS, clickjacking, MIME-sniffing, referrer and permissions policies) ship in `next.config.ts` and apply to every route automatically — nothing to configure.
 
 Watch out for these on free tiers (verify current limits on each provider's pricing page):
 * **Function time:** the video route asks for 300 seconds. Your plan must allow that, or long videos will time out.
