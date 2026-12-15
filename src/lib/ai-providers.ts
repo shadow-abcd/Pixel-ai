@@ -60,7 +60,7 @@ export async function remoteChat(
   provider: RemoteChatProvider,
   messages: Array<{ role: string; content: string }>,
   signal?: AbortSignal,
-  options: { skipIdentity?: boolean; temperature?: number; maxTokens?: number } = {},
+  options: { skipIdentity?: boolean; temperature?: number; maxTokens?: number; model?: string; image?: { dataUrl: string } } = {},
 ) {
   const config = providerConfig[provider];
   const key = process.env[config.key]?.trim();
@@ -70,7 +70,7 @@ export async function remoteChat(
     );
   }
 
-  const model = resolveModelName(provider);
+  const model = options.model || resolveModelName(provider);
 
   // Ensure Pixel_ai identity is always present in system instruction
   const userSystemMessage = messages.find((message) => message.role === "system")?.content;
@@ -83,7 +83,28 @@ export async function remoteChat(
 
   // OpenAI-compatible chat endpoints (OpenAI, DeepSeek, Groq, OpenRouter)
   const otherMessages = messages.filter((message) => message.role !== "system");
-  const payloadMessages = [{ role: "system", content: combinedSystemPrompt }, ...otherMessages];
+  const payloadMessages: Array<{ role: string; content: string | Array<Record<string, unknown>> }> = [
+    { role: "system", content: combinedSystemPrompt },
+    ...otherMessages,
+  ];
+
+  // Attach an image to the most recent user turn with OpenAI-compatible
+  // content parts (accepted by Groq and OpenAI). History stays text-only.
+  if (options.image) {
+    for (let index = payloadMessages.length - 1; index >= 0; index -= 1) {
+      const message = payloadMessages[index];
+      if (message.role === "user" && typeof message.content === "string") {
+        payloadMessages[index] = {
+          ...message,
+          content: [
+            { type: "text", text: message.content },
+            { type: "image_url", image_url: { url: options.image.dataUrl } },
+          ],
+        };
+        break;
+      }
+    }
+  }
 
   const headers: Record<string, string> = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
   const body: Record<string, unknown> = {
