@@ -28,22 +28,59 @@ function pollinationsDimensions(aspectRatio: string, imageSize: string) {
   return { width: round(w), height: round(h) };
 }
 
+// The free Pollinations gateway occasionally 5xx/429s, hangs or answers with
+// an HTML page instead of an image. One automatic retry with a short backoff
+// absorbs those transients; hard 4xx answers (bad prompt, key problems) are
+// never retried. Per-attempt timeout is 55s so two attempts plus backoff stay
+// inside this route's maxDuration of 120s.
+const POLLINATIONS_ATTEMPTS = 2;
+const POLLINATIONS_BACKOFF_MS = 1_500;
+const POLLINATIONS_TIMEOUT_MS = 55_000;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function pollinationsImage(prompt: string, aspectRatio: string, imageSize: string) {
   const { width, height } = pollinationsDimensions(aspectRatio, imageSize);
-  const seed = Math.floor(Math.random() * 1_000_000);
   const key = process.env.POLLINATIONS_API_KEY?.trim();
   const model = process.env.POLLINATIONS_MODEL?.trim() || "flux";
-  const query = `model=${encodeURIComponent(model)}&width=${width}&height=${height}&seed=${seed}&nologo=true`;
-  const url = key
-    ? `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${query}`
-    : `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?${query}`;
-  const res = await fetch(url, { headers: key ? { Authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(100_000) });
-  if (!res.ok) throw new Error(`Pollinations returned HTTP ${res.status}. ${res.status === 401 || res.status === 403 ? "It may now require a free key: get one at enter.pollinations.ai and set POLLINATIONS_API_KEY." : "Try again in a moment."}`);
-  const mime = (res.headers.get("content-type") || "image/jpeg").split(";")[0].trim().toLowerCase();
-  if (!/^image\/(png|jpeg|webp)$/.test(mime)) throw new Error("Pollinations did not return an image. Try a shorter prompt or retry.");
-  const file = Buffer.from(await res.arrayBuffer());
-  if (!file.byteLength) throw new Error("Pollinations returned an empty image.");
-  return { file, mime };
+  let lastError = new Error("Image generation failed.");
+
+  for (let attempt = 1; attempt <= POLLINATIONS_ATTEMPTS; attempt += 1) {
+    if (attempt > 1) await sleep(POLLINATIONS_BACKOFF_MS);
+    // Fresh seed per attempt so a retry does not replay the same canvas.
+    const seed = Math.floor(Math.random() * 1_000_000);
+    const query = `model=${encodeURIComponent(model)}&width=${width}&height=${height}&seed=${seed}&nologo=true`;
+    const url = key
+      ? `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${query}`
+      : `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?${query}`;
+
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: key ? { Authorization: `Bearer ${key}` } : {}, signal: AbortSignal.timeout(POLLINATIONS_TIMEOUT_MS) });
+    } catch {
+      lastError = new Error("Pollinations could not be reached (network timeout). Try again in a moment.");
+      continue; // transient — worth one retry
+    }
+
+    if (!res.ok) {
+      const message = `Pollinations returned HTTP ${res.status}. ${res.status === 401 || res.status === 403 ? "It may now require a free key: get one at enter.pollinations.ai and set POLLINATIONS_API_KEY." : "Try again in a moment."}`;
+      lastError = new Error(message);
+      if (res.status !== 429 && res.status < 500) throw lastError; // hard 4xx — do not retry
+      continue; // 429 / 5xx — transient
+    }
+
+    const mime = (res.headers.get("content-type") || "image/jpeg").split(";")[0].trim().toLowerCase();
+    if (!/^image\/(png|jpeg|webp)$/.test(mime)) {
+      lastError = new Error("Pollinations did not return an image. Try a shorter prompt or retry.");
+      continue; // often an HTML rate-limit page — retry once
+    }
+    const file = Buffer.from(await res.arrayBuffer());
+    if (!file.byteLength) {
+      lastError = new Error("Pollinations returned an empty image.");
+      continue;
+    }
+    return { file, mime };
+  }
+  throw lastError;
 }
 
 export async function POST(request: Request) {

@@ -82,7 +82,7 @@ Good to know:
 
 ## 5. Image generation (Pollinations)
 
-Nothing to set up. Image Studio always uses Pollinations Flux. The code tries the older keyless address first and switches to their newer gateway when `POLLINATIONS_API_KEY` is set. Their service has changed addresses before, so if images fail with 401 or 403, create a free key at enter.pollinations.ai and add it.
+Nothing to set up. Image Studio always uses Pollinations Flux, and transient gateway failures (429/5xx/timeouts) are retried once automatically. The code tries the older keyless address first and switches to their newer gateway when `POLLINATIONS_API_KEY` is set. Their service has changed addresses before, so if images fail with 401 or 403, create a free key at enter.pollinations.ai and add it.
 
 ## 6. Kokoro voice (keep it local)
 
