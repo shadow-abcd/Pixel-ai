@@ -56,7 +56,7 @@ export default function FeaturesPage() {
           </thead>
           <tbody>
             <tr><td>Access &amp; cost</td><td>100% free forever — zero paywalls or paid tiers</td></tr>
-            <tr><td>Generations</td><td>Unlimited creative runs across every connected tool</td></tr>
+            <tr><td>Generations</td><td>Free creative runs across every connected tool, with a generous daily image allowance</td></tr>
             <tr><td>Projects &amp; library</td><td>Organise work with folders, tags, favourites and instant search</td></tr>
             <tr><td>Downloads &amp; exports</td><td>Text, images, WAV audio, chat transcripts, project and full account JSON</td></tr>
             <tr><td>Data ownership</td><td>Owner-checked private files, trash/restore and full account deletion</td></tr>

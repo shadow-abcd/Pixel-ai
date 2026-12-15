@@ -30,3 +30,6 @@ pnpm-debug.log*
 
 # Vercel
 .vercel/
+
+# Archives (snapshots do not belong in source)
+*.zip
