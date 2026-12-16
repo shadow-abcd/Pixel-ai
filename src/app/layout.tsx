@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { connection } from "next/server";
 import { siteDescription, siteName, siteUrl } from "@/lib/site";
 import "./globals.css";
 
@@ -47,7 +48,10 @@ export const metadata: Metadata = {
   category: "technology",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Nonce CSP (proxy.ts) can only nonce scripts during dynamic rendering,
+  // so the whole tree renders per request. See proxy.ts for the policy.
+  await connection();
   return (
     <html lang="en">
       <body className="antialiased">
