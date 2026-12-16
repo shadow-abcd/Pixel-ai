@@ -108,7 +108,7 @@ export async function revokeAllUserSessions(userId: string) {
 
 // Fixed 60-second windows aligned to the clock so concurrent requests roll
 // over together.
-function currentWindowStart(now = Date.now()) {
+export function currentWindowStart(now = Date.now()) {
   return new Date(Math.floor(now / 60_000) * 60_000);
 }
 
@@ -133,6 +133,30 @@ export async function enforceKeyRateLimit(key: string, maxPerMinute = 90): Promi
 
 export async function enforceRateLimit(userId: string, maxPerMinute = 90) {
   return enforceKeyRateLimit(`user:${userId}`, maxPerMinute);
+}
+
+// Login lockout: only the failing IP locks after LOGIN_LOCK_PER_IP recent
+// failures, with LOGIN_LOCK_GLOBAL as the distributed-attack backstop, so a
+// stranger burning passwords cannot lock the owner out of their own account.
+// Pure decision over already-fetched `login_failure` rows.
+export const LOGIN_LOCK_PER_IP = 10;
+export const LOGIN_LOCK_GLOBAL = 50;
+
+export function loginLocked(failures: Array<{ metadata?: unknown }>, ip: string): boolean {
+  const ipOf = (failure: { metadata?: unknown }) =>
+    typeof failure.metadata === "object" && failure.metadata !== null
+      ? (failure.metadata as { ip?: unknown }).ip
+      : undefined;
+  return failures.filter((failure) => ipOf(failure) === ip).length >= LOGIN_LOCK_PER_IP
+    || failures.length >= LOGIN_LOCK_GLOBAL;
+}
+
+// Anti-enumeration signup body: the existing-email path and a fresh account
+// both return this exact 201 payload — the real distinction happens
+// out-of-band (owner-notice email vs verification email). A fresh signup is
+// logged in by the session cookie, not by anything in the body.
+export function signupResponse(emailVerification: "sent" | "not_configured") {
+  return { user: null, emailVerification } as const;
 }
 
 // Best-effort client IP for auth throttling. Behind Vercel/a proxy the first

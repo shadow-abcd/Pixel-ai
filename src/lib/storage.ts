@@ -26,6 +26,14 @@ export function dailyImageLimit() {
   return envNumber("PIXEL_IMAGE_DAILY_LIMIT", 100);
 }
 
+// Pure quota decision for the reserve-then-check image flow: exactly `limit`
+// images are allowed per day (the route refuses when used > limit), and a
+// reservation already counted in `usedToday` is what gets checked.
+export function imageQuotaState(usedToday: number, limit = dailyImageLimit()) {
+  const used = Number.isFinite(usedToday) && usedToday > 0 ? Math.floor(usedToday) : 0;
+  return { limit, used, remaining: Math.max(0, limit - used), exceeded: used > limit };
+}
+
 export async function usedStorage(userId: string) {
   const [row] = await db
     .select({ bytes: sql<number>`coalesce(sum(${assets.sizeBytes}), 0)::bigint` })

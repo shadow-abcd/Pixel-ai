@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { assets, generations, projects, usageEvents } from "@/db/schema";
 import { createOwnedAsset } from "@/lib/asset-create";
 import { getApiUser, isUuid, parseJson } from "@/lib/http";
-import { dailyImageLimit } from "@/lib/storage";
+import { dailyImageLimit, imageQuotaState } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -117,10 +117,11 @@ export async function POST(request: Request) {
     .from(usageEvents)
     .where(and(eq(usageEvents.userId, user.id), eq(usageEvents.kind, "image_generation"), gte(usageEvents.createdAt, dayStart)));
   const imagesUsedToday = Number(usedRow?.units ?? 0);
-  if (imagesUsedToday > imageLimit) {
+  const quota = imageQuotaState(imagesUsedToday);
+  if (quota.exceeded) {
     await db.delete(usageEvents).where(eq(usageEvents.id, reservation.id));
     return Response.json(
-      { error: `Today's image limit of ${imageLimit} has been reached (resets midnight UTC). Try again tomorrow, or raise PIXEL_IMAGE_DAILY_LIMIT.`, limit: imageLimit, used: Math.max(0, imagesUsedToday - variationCount) },
+      { error: `Today's image limit of ${quota.limit} has been reached (resets midnight UTC). Try again tomorrow, or raise PIXEL_IMAGE_DAILY_LIMIT.`, limit: quota.limit, used: Math.max(0, quota.used - variationCount) },
       { status: 429 },
     );
   }

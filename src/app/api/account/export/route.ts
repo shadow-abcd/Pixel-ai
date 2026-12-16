@@ -2,7 +2,7 @@ import { and, asc, desc, eq, gt, or } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, chatMessages, chatThreads, generations, projects, users } from "@/db/schema";
 import { getApiUser } from "@/lib/http";
-import { streamedJson } from "@/lib/json-stream";
+import { forEachKeysetBatch, streamedJson } from "@/lib/json-stream";
 
 export const dynamic = "force-dynamic";
 
@@ -24,29 +24,33 @@ export async function GET() {
     let firstAsset = true;
     let cursorCreatedAt: Date | null = null;
     let cursorId: string | null = null;
-    for (;;) {
-      const batch: (typeof assets.$inferSelect)[] = await db
-        .select()
-        .from(assets)
-        .where(
-          and(
-            eq(assets.userId, user.id),
-            cursorId
-              ? or(gt(assets.createdAt, cursorCreatedAt as Date), and(eq(assets.createdAt, cursorCreatedAt as Date), gt(assets.id, cursorId)))
-              : undefined,
-          ),
-        )
-        .orderBy(asc(assets.createdAt), asc(assets.id))
-        .limit(ASSET_BATCH);
-      if (!batch.length) break;
-      for (const asset of batch) {
-        write(`${firstAsset ? "" : ","}${JSON.stringify(asset)}`);
-        firstAsset = false;
-      }
-      const last = batch[batch.length - 1];
-      cursorCreatedAt = last.createdAt;
-      cursorId = last.id;
-    }
+    await forEachKeysetBatch(
+      async () => {
+        const batch: (typeof assets.$inferSelect)[] = await db
+          .select()
+          .from(assets)
+          .where(
+            and(
+              eq(assets.userId, user.id),
+              cursorId
+                ? or(gt(assets.createdAt, cursorCreatedAt as Date), and(eq(assets.createdAt, cursorCreatedAt as Date), gt(assets.id, cursorId)))
+                : undefined,
+            ),
+          )
+          .orderBy(asc(assets.createdAt), asc(assets.id))
+          .limit(ASSET_BATCH);
+        return batch;
+      },
+      (batch) => {
+        for (const asset of batch) {
+          write(`${firstAsset ? "" : ","}${JSON.stringify(asset)}`);
+          firstAsset = false;
+        }
+        const last = batch[batch.length - 1];
+        cursorCreatedAt = last.createdAt;
+        cursorId = last.id;
+      },
+    );
 
     // Chats: all threads, then all messages in one join (no per-thread query).
     write(`],"chats":[`);

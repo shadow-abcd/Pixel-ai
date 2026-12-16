@@ -11,11 +11,13 @@ import {
   enforceKeyRateLimit,
   getAuthedUser,
   hashPassword,
+  loginLocked,
   newOpaqueToken,
   publicUser,
   revokeAllUserSessions,
   revokeCurrentSession,
   sendTransactionalEmail,
+  signupResponse,
   verifyPassword,
 } from "@/lib/auth";
 import { appOrigin, hasEmailDelivery } from "@/lib/env";
@@ -100,7 +102,7 @@ export async function POST(request: Request, context: RouteContext) {
       // exactly like a fresh signup and notify the real owner instead.
       const notified = await sendTransactionalEmail(email, "You already have a Pixel_ai account",
         `<p>Hi ${escapeHtml(name)},</p><p>Someone tried to create a Pixel_ai account with this address, but it is already registered. If that was you, just sign in — or reset your password if you have forgotten it.</p><p><a href="${appOrigin()}/login">Sign in</a> · <a href="${appOrigin()}/forgot-password">Reset password</a></p>`).catch(() => false);
-      return Response.json({ user: null, emailVerification: notified ? "sent" : "not_configured" }, { status: 201 });
+      return Response.json(signupResponse(notified ? "sent" : "not_configured"), { status: 201 });
     }
 
     const token = newOpaqueToken();
@@ -115,9 +117,10 @@ export async function POST(request: Request, context: RouteContext) {
       const verifyUrl = `${appOrigin()}/verify-email?token=${encodeURIComponent(token)}`;
       const emailed = await sendTransactionalEmail(email, "Confirm your Pixel_ai email", `<p>Hi ${escapeHtml(name)},</p><p>Confirm your address to secure your Pixel_ai account.</p><p><a href="${verifyUrl}">Verify my email</a></p><p>This link expires in 24 hours.</p>`).catch(() => false);
       await createSession(created.id, request.headers.get("user-agent"));
+      // Same body as the existing-email path (anti-enumeration); the dev-only
+      // verificationUrl is layered on top and never changes `user`.
       return Response.json({
-        user: publicUser(created),
-        emailVerification: emailed ? "sent" : "not_configured",
+        ...signupResponse(emailed ? "sent" : "not_configured"),
         ...(!emailed && process.env.NODE_ENV !== "production" ? { verificationUrl: verifyUrl } : {}),
       }, { status: 201 });
     } catch (error) {
@@ -140,7 +143,7 @@ export async function POST(request: Request, context: RouteContext) {
       // Lock only the failing IP (10 attempts) with a higher global backstop
       // (50) for distributed attempts, so a stranger burning passwords cannot
       // lock the account owner out of their own account.
-      locked = failures.filter((failure) => failure.metadata.ip === ip).length >= 10 || failures.length >= 50;
+      locked = loginLocked(failures, ip);
     }
     const passwordValid = typeof body.password === "string" && verifyPassword(body.password, user?.passwordHash || getUnknownAccountHash());
     if (!user || locked || !passwordValid) {
