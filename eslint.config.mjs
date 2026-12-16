@@ -17,7 +17,7 @@ export default defineConfig([
     // list state synchronously before refetching. Restructuring to the
     // compiler-preferred patterns is a larger follow-up; this rule only
       // flags render cascading, not correctness.
-    files: ["src/components/workspace.tsx"],
+    files: ["src/components/workspace/**"],
     rules: { "react-hooks/set-state-in-effect": "off" },
   },
   globalIgnores([".next/**", "out/**", "build/**", "next-env.d.ts"]),
