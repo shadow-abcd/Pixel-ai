@@ -2,7 +2,7 @@ import { and, asc, eq, gt, inArray, or } from "drizzle-orm";
 import { db } from "@/db";
 import { assets, chatMessages, chatThreads, generations, projects } from "@/db/schema";
 import { getApiUser, isUuid } from "@/lib/http";
-import { streamedJson } from "@/lib/json-stream";
+import { forEachKeysetBatch, streamedJson } from "@/lib/json-stream";
 
 export const dynamic = "force-dynamic";
 type Context = { params: Promise<{ id: string }> };
@@ -78,29 +78,33 @@ export async function GET(_request: Request, context: Context) {
     write(`],"generations":[`);
     let firstJob = true;
     let jobCursor: { createdAt: Date; id: string } | null = null;
-    for (;;) {
-      const batch: (typeof generations.$inferSelect)[] = await db
-        .select()
-        .from(generations)
-        .where(
-          and(
-            eq(generations.userId, user.id),
-            eq(generations.projectId, id),
-            jobCursor
-              ? or(gt(generations.createdAt, jobCursor.createdAt), and(eq(generations.createdAt, jobCursor.createdAt), gt(generations.id, jobCursor.id)))
-              : undefined,
-          ),
-        )
-        .orderBy(asc(generations.createdAt), asc(generations.id))
-        .limit(ASSET_BATCH);
-      if (!batch.length) break;
-      for (const job of batch) {
-        write(`${firstJob ? "" : ","}${JSON.stringify(job)}`);
-        firstJob = false;
-      }
-      const last = batch[batch.length - 1];
-      jobCursor = { createdAt: last.createdAt, id: last.id };
-    }
+    await forEachKeysetBatch(
+      async () => {
+        const batch: (typeof generations.$inferSelect)[] = await db
+          .select()
+          .from(generations)
+          .where(
+            and(
+              eq(generations.userId, user.id),
+              eq(generations.projectId, id),
+              jobCursor
+                ? or(gt(generations.createdAt, jobCursor.createdAt), and(eq(generations.createdAt, jobCursor.createdAt), gt(generations.id, jobCursor.id)))
+                : undefined,
+            ),
+          )
+          .orderBy(asc(generations.createdAt), asc(generations.id))
+          .limit(ASSET_BATCH);
+        return batch;
+      },
+      (batch) => {
+        for (const job of batch) {
+          write(`${firstJob ? "" : ","}${JSON.stringify(job)}`);
+          firstJob = false;
+        }
+        const last = batch[batch.length - 1];
+        jobCursor = { createdAt: last.createdAt, id: last.id };
+      },
+    );
     write(`],"mediaEncoding":"Assets with binary data include base64-encoded data fields."}`);
   }, {
     "Content-Disposition": `attachment; filename="pixel-ai-project-${safeName}.json"`,
